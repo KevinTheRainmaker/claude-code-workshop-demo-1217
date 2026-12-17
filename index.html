@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>My Work</title>
+<title>My Work · 실습판</title>
 <style>
 *{box-sizing:border-box}
 :root{font:16px 'Malgun Gothic',sans-serif;color:#173d37;background:#f2f6f3;--ink:#164c40;--line:#d6e2dd}
@@ -42,7 +42,7 @@ form,#board{padding:14px}.toolbar{flex-wrap:wrap}.toolbar strong{width:100%}#sea
 @media(max-width:380px){.task time{font-size:12px}.tag{padding:4px}.task{column-gap:5px}#stats span{font-size:13px}}
 </style>
 <main>
-<header><h1>My Work</h1><div id="actions"><button id="backup">JSON 백업</button><button id="restore">복원</button><input id="file" type="file" accept=".json" hidden></div></header>
+<header><h1>My Work · 실습판</h1><div id="actions"><button id="backup">JSON 백업</button><button id="restore">복원</button><input id="file" type="file" accept=".json" hidden></div></header>
 <section id="stats"><div><span>전체 업무</span><strong id="total"></strong></div><div><span>완료</span><strong id="done"></strong></div><div><span>전체 완료율</span><strong id="rate"></strong></div><i id="ring" aria-hidden="true"></i></section>
 <form novalidate>
 <label>업무 제목<input id="title" maxlength="100" placeholder="새 업무 입력" required></label>
