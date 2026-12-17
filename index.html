@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>My Work</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px 'Malgun Gothic',sans-serif;color:#173d37;background:#f2f6f3;--ink:#164c40;--line:#d6e2dd}
+body{margin:0}main{margin:auto;max-width:960px;padding:26px}
+header,#actions,#stats,.toolbar,.task,.row{display:flex;align-items:center;gap:10px}
+header,.toolbar{justify-content:space-between}h1{font:bold 34px Arial;margin:0;letter-spacing:-1px}h1:before{content:"✓";font-size:25px;border-radius:12px;background:#bceeaa;display:inline-grid;place-items:center;width:40px;height:40px;margin-right:12px;vertical-align:4px}
+input,button,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;min-width:0;height:42px;padding:0 12px}
+button,select,[type=checkbox]{cursor:pointer}button{font-size:14px;font-weight:bold}button:hover{background:#eff9e9;border-color:#567865}
+#stats{background:var(--ink);border-radius:18px;padding:24px 32px;color:white;margin:22px 0 16px}
+#stats div{flex:1;padding-left:5%;border-left:1px solid #ffffff44}#stats div:first-child{border:none;padding:0}
+#stats span{display:block;color:#d3ede3;font-size:15px}#stats strong{display:block;font:bold 34px Arial;margin-top:6px}
+#rate{color:#c5f99f}#ring{width:74px;height:74px;background:conic-gradient(#bef9a2 var(--p),#ffffff25 0);border-radius:100%;padding:9px}
+#ring:after{content:'';display:block;height:100%;border-radius:100%;background:var(--ink)}
+form,#board{background:white;padding:21px;border-radius:16px;border:1px solid var(--line)}
+form{display:grid;grid-template-columns:1fr 175px 110px auto;gap:12px;align-items:end}
+label{font-size:14px;font-weight:bold;min-width:0}label>*{margin-top:7px;width:100%;font-weight:400;font-size:16px}
+#save{background:var(--ink);color:white;min-width:82px}#save:hover{background:#27715e}
+#board{margin-top:16px;padding-bottom:8px}
+.toolbar{padding-bottom:16px}.toolbar strong{white-space:nowrap;font-size:18px}#count{color:#20765a}
+#search{margin-left:auto;width:min(42%,240px)}
+.task{border-top:1px solid #e7eeea;padding:16px 0;gap:14px}
+.toggle{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
+.name{flex:1;overflow-wrap:anywhere;font-weight:bold}.task:has(:checked) .name{color:#62716e;text-decoration:line-through}
+time{color:#53635e;font-size:14px}.tag{background:#ecf1fe;color:#294d91;border-radius:6px;padding:5px 9px;font-size:13px;font-weight:bold}
+[data-p="높음"]{background:#ffe9df;color:#983611}[data-p="낮음"]{background:#edf4ea;color:#46633b}
+.task button{height:35px;padding:0 10px}.delete{color:#995249}
+#error:not(:empty),#notice:not(:empty){padding:12px 16px;background:#fff2d5;color:#773108;margin-top:14px;border-radius:8px;font-weight:bold}
+#notice:not(:empty){color:#164c40;background:#daf2dc}
+@media(max-width:720px){
+main{padding:14px}header{flex-wrap:wrap}h1{font-size:28px}#stats{padding:20px;margin-top:16px}#stats strong{font-size:27px}#ring{display:none}
+form{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}label:first-child,.row{grid-column:1/-1}.row button{flex:1}
+form,#board{padding:14px}.toolbar{flex-wrap:wrap}.toolbar strong{width:100%}#search{flex:1;margin:0}
+.task{display:grid;grid-template-columns:24px 1fr auto auto;gap:10px 7px}.name{grid-column:2/-1}.tag{grid-column:1/3;grid-row:2;justify-self:start}time{grid-column:1/3;grid-row:2;justify-self:end}
+.task button{padding:0 7px}#actions button{padding:0 8px}
+}
+@media(max-width:380px){.task time{font-size:12px}.tag{padding:4px}.task{column-gap:5px}#stats span{font-size:13px}}
+</style>
+<main>
+<header><h1>My Work</h1><div id="actions"><button id="backup">JSON 백업</button><button id="restore">복원</button><input id="file" type="file" accept=".json" hidden></div></header>
+<section id="stats"><div><span>전체 업무</span><strong id="total"></strong></div><div><span>완료</span><strong id="done"></strong></div><div><span>전체 완료율</span><strong id="rate"></strong></div><i id="ring" aria-hidden="true"></i></section>
+<form novalidate>
+<label>업무 제목<input id="title" maxlength="100" placeholder="새 업무 입력" required></label>
+<label>마감일<input id="due" type="date" required></label>
+<label>우선순위<select id="priority"><option>높음</option><option selected>보통</option><option>낮음</option></select></label>
+<div class="row"><button id="save">추가</button><button type="button" id="cancel" hidden>취소</button></div>
+</form>
+<div id="error" role="alert"></div><div id="notice" role="status"></div>
+<section id="board">
+<div class="toolbar"><strong>업무 목록 <span id="count"></span></strong><input id="search" type="search" aria-label="업무 검색" placeholder="제목 검색"><select id="filter" aria-label="완료 여부"><option>전체</option><option>진행 중</option><option>완료</option></select></div>
+<div id="list"></div>
+</section>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), key='workshop-demo-1217-v1';
+const sample=[
+ {id:'1',title:'교재 초안 작성',due:'2026-12-21',priority:'높음',done:false},
+ {id:'2',title:'실습 자료 검토',due:'2026-12-23',priority:'보통',done:false},
+ {id:'3',title:'참석자 명단 정리',due:'2026-12-18',priority:'낮음',done:true}
+];
+function validDate(s){
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)||s.startsWith('0000'))return false;
+ const date=new Date(s+'T00:00:00Z');
+ return Number.isFinite(+date)&&date.toISOString().slice(0,10)===s
+}
+function decode(raw){
+ const a=JSON.parse(raw),ids=new Set();
+ if(!Array.isArray(a)||a.length>1000)throw Error();
+ for(const v of a){
+  if(!v||Object.keys(v).length!==5||typeof v.id!=='string'||!v.id.trim()||v.id.length>100||ids.has(v.id)||
+     typeof v.title!=='string'||!v.title.trim()||v.title.length>100||!validDate(v.due)||
+     !['높음','보통','낮음'].includes(v.priority)||typeof v.done!=='boolean')throw Error();
+  ids.add(v.id)
+ }
+ return a
+}
+let tasks=sample,editing=null,locked=false;
+const error=s=>{$('#notice').textContent='';$('#error').textContent=s};
+try{
+ const raw=localStorage.getItem(key);
+ if(raw!==null)tasks=decode(raw);
+}catch{
+ locked=true;tasks=[];error('저장 자료 읽기 실패 · 기존 자료 보호 중입니다. 저장 권한과 백업을 확인하세요.')
+}
+function reset(){
+ editing=null;$('form').reset();$('#save').textContent='추가';$('#cancel').hidden=true
+}
+function commit(next,msg='',restore=false){
+ error('');
+ if(locked&&!restore){error('저장 실패 · 기존 자료를 보호합니다. 백업을 확인하세요.');render();return false}
+ try{localStorage.setItem(key,JSON.stringify(next))}
+ catch{
+  error('저장 실패 · 브라우저 저장 권한과 용량을 확인하세요. 기존 자료를 유지합니다.');render();return false
+ }
+ tasks=next;locked=false;
+ $('#notice').textContent=msg;render();return true
+}
+function render(){
+ const done=tasks.filter(t=>t.done).length,rate=tasks.length?Math.round(done/tasks.length*100):0;
+ $('#total').textContent=tasks.length;$('#done').textContent=done;$('#rate').textContent=rate+'%';$('#ring').style.setProperty('--p',rate+'%');
+ const query=$('#search').value.trim().toLowerCase(),filter=$('#filter').value;
+ const rows=tasks.filter(t=>t.title.toLowerCase().includes(query)&&(filter==='전체'||t.done===(filter==='완료')));
+ $('#count').textContent=rows.length;
+ const list=$('#list');list.replaceChildren();
+ if(!rows.length)list.textContent='표시할 업무가 없습니다.';
+ for(const t of rows){
+  const row=document.createElement('div');row.className='task';list.append(row);
+  function el(type,cls,text=''){
+   const n=document.createElement(type);n.className=cls;n.textContent=text;row.append(n);return n
+  }
+  const toggle=el('input','toggle');toggle.type='checkbox';toggle.checked=t.done;toggle.setAttribute('aria-label',t.title+' 완료');
+  toggle.onchange=()=>commit(tasks.map(x=>x===t?{...t,done:toggle.checked}:x));
+  el('span','name',t.title);el('time','date',t.due);el('span','tag',t.priority).dataset.p=t.priority;
+  el('button','edit','수정').onclick=()=>{
+   editing=t.id;$('#title').value=t.title;$('#due').value=t.due;$('#priority').value=t.priority;
+   $('#save').textContent='저장';$('#cancel').hidden=false;$('#title').focus()
+  };
+  el('button','delete','삭제').onclick=()=>{
+   if(confirm(t.title+' 항목을 삭제할까요?')&&commit(tasks.filter(x=>x!==t))&&editing===t.id)reset()
+  }
+ }
+}
+$('#search').oninput=render;$('#filter').onchange=render;
+$('#cancel').onclick=()=>{reset();error('')};
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const title=$('#title').value.trim(),due=$('#due').value,priority=$('#priority').value;
+ if(!title||title.length>100)return error('업무 제목을 1~100자로 입력하세요.');
+ if(!validDate(due))return error('마감일을 올바르게 입력하세요.');
+ if(!editing&&tasks.length>=1000)return error('최대 1,000개까지 등록할 수 있습니다.');
+ const id=editing||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+ const next=editing?tasks.map(t=>t.id===editing?{...t,title,due,priority}:t):[...tasks,{id,title,due,priority,done:false}];
+ if(commit(next)){reset();$('#filter').value='전체';$('#search').value='';render()}
+};
+$('#backup').onclick=()=>{
+ if(locked)return error('기존 저장 자료를 읽을 수 없습니다.');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(tasks,null,2)],{type:'application/json'}));
+ a.download='my-work.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('#restore').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  if(file.size>2000000)throw Error();
+  const next=decode(await file.text());
+  if(!confirm('기존 자료를 백업의 '+next.length+'개 항목으로 덮어쓸까요?'))return;
+  if(commit(next,'복원 완료 · '+next.length+'개 항목',true)){
+   reset();$('#filter').value='전체';$('#search').value='';render()
+  }
+ }catch{error('복원 실패 · JSON 형식과 값을 확인하세요. 기존 자료를 유지합니다.')}
+};
+render()
+</script>
+</html>
